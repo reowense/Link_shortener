@@ -20,7 +20,11 @@ func main() {
 	jsonLog := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(jsonLog)
 
-	cfg := config.NewConfig()
+	cfg, err := config.NewConfig()
+	if err != nil {
+		slog.Error("не задан DATABASE_URL", "error", err)
+		os.Exit(1)
+	}
 	store := storage.NewMemory()
 	h := handler.New(store)
 
@@ -28,7 +32,7 @@ func main() {
 	h.Register(mux)
 
 	newServer := http.Server{
-		Addr:              cfg.Port,
+		Addr:              ":" + cfg.Port,
 		Handler:           middleware.Logging(mux),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
@@ -57,7 +61,7 @@ func main() {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	err := newServer.Shutdown(shutdownCtx)
+	err = newServer.Shutdown(shutdownCtx)
 	if err != nil {
 		slog.Error("Ошибка в остановке сервера", "error", err)
 	}

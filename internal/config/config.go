@@ -1,22 +1,29 @@
 package config
 
 import (
+	"errors"
 	"os"
 )
 
 type Configuration struct {
-	Port string
+	Port        string
+	DatabaseURL string
 }
 
-func NewConfig() Configuration {
-	newConf := os.Getenv("PORT")
-	if newConf == "" {
-		return Configuration{
-			Port: ":8080",
-		}
+func NewConfig() (Configuration, error) {
+	newPort := os.Getenv("PORT")
+	newURL := os.Getenv("DATABASE_URL")
+
+	if newPort == "" {
+		newPort = "8080"
+	}
+
+	if newURL == "" {
+		return Configuration{}, errors.New("не задан DATABASE_URL")
 	}
 
 	return Configuration{
-		Port: newConf,
-	}
+		Port:        newPort,
+		DatabaseURL: newURL,
+	}, nil
 }
