@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"context"
 	"fmt"
 	"sync"
 	"testing"
@@ -20,7 +21,11 @@ func TestStorageConcurrentSave(t *testing.T) {
 		link := fmt.Sprintf("https://example.com/%d", i)
 		go func() {
 			defer wg.Done()
-			resCode[i] = stor.Save(link)
+			var err error
+			resCode[i], err = stor.Save(context.Background(), link)
+			if err != nil {
+				t.Errorf("ошибка сохранения ссылки %s: %v", link, err)
+			}
 			resLink[i] = link
 		}()
 
@@ -39,7 +44,10 @@ func TestStorageConcurrentSave(t *testing.T) {
 			t.Errorf("Найден повторный код  %d! %q", i, resCode[i])
 		}
 
-		value, ok := stor.Get(resCode[i])
+		value, ok, err := stor.Get(context.Background(), resCode[i])
+		if err != nil {
+			t.Errorf("ошибка получения ссылки %s: %v", value, err)
+		}
 		if value != resLink[i] {
 			t.Errorf("Ожидали %q  | Получили %q", resLink[i], value)
 		}

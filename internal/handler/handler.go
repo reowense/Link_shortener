@@ -1,9 +1,11 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
@@ -24,8 +26,8 @@ var (
 )
 
 type StorURL interface {
-	Get(code string) (string, bool)
-	Save(link string) string
+	Get(ctx context.Context, code string) (string, bool, error)
+	Save(ctx context.Context, link string) (string, error)
 }
 
 type Handler struct {
@@ -75,7 +77,13 @@ func (s Handler) ShortenHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	codeUrl := s.store.Save(req.Url)
+	codeUrl, err := s.store.Save(r.Context(), req.Url)
+	if err != nil {
+		http.Error(w, "ошибка подключения", http.StatusInternalServerError)
+		slog.Error("не удалось сохранить ссылку", "error", err)
+		return
+	}
+
 	w.WriteHeader(http.StatusCreated)
 
 	fmt.Fprint(w, codeUrl)
@@ -84,7 +92,12 @@ func (s Handler) ShortenHandler(w http.ResponseWriter, r *http.Request) {
 func (s Handler) RedirectHandler(w http.ResponseWriter, r *http.Request) {
 	code := r.PathValue("code")
 
-	value, ok := s.store.Get(code)
+	value, ok, err := s.store.Get(r.Context(), code)
+	if err != nil {
+		http.Error(w, "ошибка подключения", http.StatusInternalServerError)
+		slog.Error("не удалось получить ссылку", "error", err)
+		return
+	}
 	if !ok {
 		http.Error(w, "не найдено", http.StatusNotFound)
 		return

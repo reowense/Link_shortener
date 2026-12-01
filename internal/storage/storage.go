@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"context"
 	"math/rand/v2"
 	"sync"
 )
@@ -14,15 +15,15 @@ func NewMemory() *MemoryStorage {
 	return &MemoryStorage{links: make(map[string]string)}
 }
 
-func (s *MemoryStorage) Get(code string) (string, bool) {
+func (s *MemoryStorage) Get(ctx context.Context, code string) (string, bool, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	value, ok := s.links[code]
 
-	return value, ok
+	return value, ok, nil
 }
 
-func (s *MemoryStorage) Save(link string) string {
+func (s *MemoryStorage) Save(ctx context.Context, link string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	codeUrl := generatorCode()
@@ -34,7 +35,7 @@ func (s *MemoryStorage) Save(link string) string {
 	}
 
 	s.links[codeUrl] = link
-	return codeUrl
+	return codeUrl, nil
 }
 
 const length = 8
