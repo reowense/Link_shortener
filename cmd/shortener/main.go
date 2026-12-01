@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/reowense/Link_shortener/internal/config"
 	"github.com/reowense/Link_shortener/internal/handler"
 	"github.com/reowense/Link_shortener/internal/middleware"
@@ -22,7 +23,23 @@ func main() {
 
 	cfg, err := config.NewConfig()
 	if err != nil {
-		slog.Error("не задан DATABASE_URL", "error", err)
+		slog.Error("ошибка конфигурации", "error", err)
+		os.Exit(1)
+	}
+
+	pool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
+
+	if err != nil {
+		slog.Error("не удалось создать пул соединений", "error", err)
+		os.Exit(1)
+	}
+
+	pingCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	err = pool.Ping(pingCtx)
+	if err != nil {
+		slog.Error("ошибка подключения к базе", "error", err)
 		os.Exit(1)
 	}
 	store := storage.NewMemory()
@@ -66,5 +83,6 @@ func main() {
 		slog.Error("Ошибка в остановке сервера", "error", err)
 	}
 
+	pool.Close()
 	slog.Info("Сервер остановлен")
 }
