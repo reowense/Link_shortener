@@ -42,7 +42,7 @@ func main() {
 		slog.Error("ошибка подключения к базе", "error", err)
 		os.Exit(1)
 	}
-	store := storage.NewMemory()
+	store := storage.NewPostgresStorage(pool)
 	h := handler.New(store)
 
 	mux := http.NewServeMux()
